@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<title>LyricWave</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<audio id="aud" preload="auto" playsinline></audio>
+<header><div class="logo">Lyric<b>Wave</b></div><div id="stepTitle"></div></header>
+
+<main>
+  <section id="tab-files" class="tab active">
+    <label class="drop"><input type="file" id="fTrack" accept="audio/*"><span id="tTrack">🎵 Выбрать трек</span></label>
+    <label class="drop"><input type="file" id="fCover" accept="image/*"><span id="tCover">🖼 Обложка трека</span></label>
+    <label class="drop"><input type="file" id="fAva" accept="image/*"><span id="tAva">👤 Аватарка артиста (по желанию)</span></label>
+    <div class="card">
+      <input id="iTitle" placeholder="Название трека">
+      <input id="iArtist" placeholder="Артист">
+    </div>
+    <div class="card">
+      <div class="lbl">Палитра из обложки</div>
+      <div id="sw" class="sw"></div>
+      <button id="reroll" class="btn ghost">🎲 Другая раскладка анимаций</button>
+    </div>
+    <button id="btnSave" class="btn">💾 Сохранить проект</button>
+    <p class="hint">Дальше: вкладка «Текст» → вставь слова и расставь тайм-коды → «Просмотр» → «Экспорт».</p>
+  </section>
+
+  <section id="tab-lyrics" class="tab">
+    <div class="tools">
+      <button id="pasteBtn" class="btn sm">📋 Вставить текст</button>
+      <button id="syncBtn" class="btn sm acc">⏱ Синхро</button>
+      <button id="addLine" class="btn sm ghost">＋ Строка</button>
+      <button id="sortLines" class="btn sm ghost">↕ Сорт.</button>
+      <button id="clearLines" class="btn sm ghost">🗑</button>
+    </div>
+    <div class="hint" id="cnt">0 строк</div>
+    <div id="rows"></div>
+    <p class="hint">Время: <b>1:23.5</b> или секунды. ⏱ в строке — поставить текущее время трека. Можно вставить текст в формате LRC: <b>[01:23.50] слова</b>. Пустой текст = пауза. Для каждой строки можно выбрать свою анимацию или оставить «Авто».</p>
+  </section>
+
+  <section id="tab-preview" class="tab">
+    <canvas id="pv" width="648" height="1152"></canvas>
+  </section>
+
+  <section id="tab-export" class="tab">
+    <div class="card">
+      <div class="g2">
+        <div><div class="lbl">Качество</div><select id="res"><option value="1080">1080×1920 (Full HD)</option><option value="720">720×1280</option></select></div>
+        <div><div class="lbl">FPS</div><select id="fps"><option value="30">30</option><option value="60">60</option></select></div>
+        <div><div class="lbl">Начало (м:сс)</div><input id="trimA" inputmode="decimal"></div>
+        <div><div class="lbl">Конец (м:сс)</div><input id="trimB" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Обычно для TikTok берут отрезок до 60 сек — файл получается небольшим и рендерится быстрее.</p>
+    </div>
+    <button id="exGo" class="btn big">🎬 Создать MP4</button>
+    <button id="exCancel" class="btn ghost" style="display:none">Отмена</button>
+    <div class="prog"><div id="bar"></div></div>
+    <div id="exMsg" class="hint"></div>
+    <canvas id="ex" width="540" height="960"></canvas>
+    <div id="result" style="display:none">
+      <video id="resVid" controls playsinline></video>
+      <button id="shareBtn" class="btn big acc">📤 Сохранить / отправить в TikTok</button>
+      <button id="docBtn" class="btn ghost">💾 Сохранить в Documents</button>
+    </div>
+    <p class="hint">Не сворачивай приложение во время рендера. Видео собирается быстрее/медленнее реального времени — зависит от телефона.</p>
+  </section>
+</main>
+
+<div id="mp"><button id="play">▶</button><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0:00.00 / 0:00.00</span></div>
+<nav>
+  <button data-t="files" class="on"><i>📁</i>Файлы</button>
+  <button data-t="lyrics"><i>✍️</i>Текст</button>
+  <button data-t="preview"><i>👁</i>Просмотр</button>
+  <button data-t="export"><i>🎬</i>Экспорт</button>
+</nav>
+
+<div class="modal" id="pasteBox"><div class="mbox">
+  <div class="lbl">Вставь текст песни (каждая строка — отдельная фраза)</div>
+  <textarea id="pasteTx" rows="10" placeholder="Первая строка&#10;Вторая строка&#10;или [00:12.50] с тайм-кодом"></textarea>
+  <div class="tools"><button id="pasteRep" class="btn sm">Заменить всё</button><button id="pasteAdd" class="btn sm ghost">Добавить</button><button id="pasteNo" class="btn sm ghost">Отмена</button></div>
+</div></div>
+
+<div class="modal" id="clrBox"><div class="mbox"><div class="lbl">Удалить все строки?</div><div class="tools"><button id="clrYes" class="btn sm">Удалить</button><button id="clrNo" class="btn sm ghost">Отмена</button></div></div></div>
+
+<div class="modal sync" id="sync"><div class="mbox">
+  <div class="lbl">Слушай трек и жми «ТАП» в момент начала каждой строки <span id="syCnt"></span></div>
+  <div id="syPrev" class="sp"></div><div id="syCur" class="sc"></div><div id="syNext" class="sn"></div>
+  <button id="tap" class="tap">ТАП</button>
+  <div class="tools"><button id="syBack" class="btn sm ghost">↩ Назад</button><button id="syPause" class="btn sm ghost">⏯</button><button id="syClose" class="btn sm">Готово</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script src="mp4-muxer.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "appId": "com.lyricwave.studio",
+  "appName": "LyricWave",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
