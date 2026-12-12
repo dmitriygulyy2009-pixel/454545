@@ -1,0 +1,45 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install deps
+        run: npm install
+      - name: Assemble web folder from flat files
+        run: |
+          mkdir -p www
+          cp index.html style.css engine.js app.js www/
+          cp node_modules/mp4-muxer/build/mp4-muxer.js www/
+          cp node_modules/@fontsource/montserrat/files/montserrat-cyrillic-800-normal.woff2 www/ || true
+          cp node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2 www/ || true
+          ls -la www
+      - name: Add Android
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Patch manifest (portrait + storage)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="portrait"|' $M
+          sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <application android:requestLegacyExternalStorage="true"|' $M
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LyricWave-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
